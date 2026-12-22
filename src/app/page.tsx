@@ -106,60 +106,49 @@ export default function Home() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-background min-h-screen">
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-
-        {/* Left Column - Profile */}
-        <div className="lg:col-span-1">
-          <Profile
-            author={config.author}
-            social={config.social}
-          />
-        </div>
-
-        {/* Right Column - Content */}
-        <div className="lg:col-span-2 space-y-8">
-          {pagesToShow.map((page) => (
-            <section key={page.id} id={page.id} className="scroll-mt-24 space-y-8">
-              {page.type === 'about' && page.sections.map((section: SectionConfig) => {
-                switch (section.type) {
-                  case 'markdown':
-                    return (
-                      <About
-                        key={section.id}
-                        content={section.content || ''}
-                        title={section.title}
-                      />
-                    );
-                  case 'publications':
-                    return (
-                      <SelectedPublications
-                        key={section.id}
-                        publications={section.publications || []}
-                        title={section.title}
-                      />
-                    );
-                  default:
-                    return null;
-                }
-              })}
-              {page.type === 'text' && (
-                <TextPage
-                  config={page.config}
-                  content={page.content}
-                  embedded={true}
-                />
-              )}
-              {page.type === 'card' && (
-                <CardPage
-                  config={page.config}
-                  embedded={true}
-                />
-              )}
-            </section>
-          ))}
-        </div>
+    <div className="site-width home-layout">
+      <Profile author={config.author} social={config.social} />
+      <div className="min-w-0 space-y-10">
+        {pagesToShow.map((page) => (
+          <section key={page.id} id={page.id} className="space-y-10">
+            {page.type === 'about' && page.sections.map((section: SectionConfig) => {
+              switch (section.type) {
+                case 'markdown':
+                  return (
+                    <About
+                      key={section.id}
+                      content={section.content || ''}
+                      title={section.title}
+                    />
+                  );
+                case 'publications':
+                  return (
+                    <SelectedPublications
+                      key={section.id}
+                      id={section.id}
+                      publications={section.publications || []}
+                      title={section.title}
+                    />
+                  );
+                default:
+                  return null;
+              }
+            })}
+            {page.type === 'text' && (
+              <TextPage
+                config={page.config}
+                content={page.content}
+                embedded={true}
+              />
+            )}
+            {page.type === 'card' && (
+              <CardPage
+                config={page.config}
+                embedded={true}
+              />
+            )}
+          </section>
+        ))}
       </div>
     </div>
   );

@@ -1,108 +1,120 @@
-import { Publication } from '@/types/publication';
+'use client';
+
+import { useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import type { Publication } from '@/types/publication';
 
 interface SelectedPublicationsProps {
-    publications: Publication[];
-    title?: string;
+  id: string;
+  publications: Publication[];
+  title?: string;
 }
 
-const MAX_VISIBLE_AUTHORS = 6;
-const CATEGORY_ORDER = [
-    'Tool-Using Agents',
-    'Agentic Systems and Environments',
-    'Code and Repository Intelligence',
-    'Multimodal and Visual Reasoning',
-    'Healthcare and Biomedical AI',
-    'Foundations and Representation Learning',
-    'Other',
+const TOPICS = [
+  'Agentic Systems and Environments',
+  'Tool-Using Agents',
+  'Code and Repository Intelligence',
+  'Multimodal and Visual Reasoning',
+  'Healthcare and Biomedical AI',
+  'Foundations and Representation Learning',
 ];
 
-function compactAuthors(authors: Publication['authors']) {
-    if (authors.length <= MAX_VISIBLE_AUTHORS) {
-        return authors;
-    }
-
-    return authors.slice(0, MAX_VISIBLE_AUTHORS);
+function topicOrder(topic: string) {
+  const index = TOPICS.indexOf(topic);
+  return index < 0 ? TOPICS.length : index;
 }
 
-function getCategory(publication: Publication) {
-    return publication.tags[0] || 'Other';
+type Grouping = 'topic' | 'year';
+
+function groupPublications(publications: Publication[], by: Grouping) {
+  const groups = new Map<string, Publication[]>();
+  for (const pub of publications) {
+    const key = by === 'year' ? String(pub.year) : pub.tags[0] || 'Other';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(pub);
+  }
+  if (by === 'year') {
+    for (const papers of groups.values()) {
+      papers.sort((a, b) => Number(b.month || 0) - Number(a.month || 0));
+    }
+  }
+  return Array.from(groups).sort(([a], [b]) =>
+    by === 'year' ? Number(b) - Number(a) : topicOrder(a) - topicOrder(b)
+  );
 }
 
 function formatVenue(pub: Publication) {
-    const venue = pub.venue || pub.journal || pub.conference;
-    if (venue?.endsWith(` ${pub.year}`)) return venue;
-    return [venue, pub.year].filter(Boolean).join(' · ');
+  const venue = pub.venue || pub.journal || pub.conference;
+  if (venue?.endsWith(` ${pub.year}`)) return venue;
+  return [venue, pub.year].filter(Boolean).join(' · ');
 }
 
-export default function SelectedPublications({ publications, title = 'Selected Publications' }: SelectedPublicationsProps) {
-    const groupedPublications = publications.reduce<Record<string, Publication[]>>((groups, publication) => {
-        const category = getCategory(publication);
-        groups[category] = groups[category] || [];
-        groups[category].push(publication);
-        return groups;
-    }, {});
+function Authors({ pub }: { pub: Publication }) {
+  const [expanded, setExpanded] = useState(false);
+  const limit = Math.max(6, pub.authors.findIndex(a => a.isHighlighted) + 1);
+  const visible = expanded ? pub.authors : pub.authors.slice(0, limit);
+  return (
+    <p className="authors">
+      {visible.map((author, index) => (
+        <span key={index}>
+          {index > 0 && ', '}
+          <span className={author.isHighlighted ? 'author-name' : undefined}>
+            <span className={author.isCoAuthor ? 'underline underline-offset-4' : undefined}>{author.name}</span>
+            {author.isCorresponding && <sup>†</sup>}
+          </span>
+        </span>
+      ))}
+      {pub.authors.length > limit && (
+        <>
+          {expanded ? ' ' : ', '}
+          <button type="button" aria-expanded={expanded}
+            aria-label={expanded ? 'Show fewer authors' : `Show all ${pub.authors.length} authors`}
+            onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'Show fewer' : 'et al.'}
+          </button>
+        </>
+      )}
+    </p>
+  );
+}
 
-    const orderedGroups = Object.entries(groupedPublications).sort(([categoryA], [categoryB]) => {
-        const indexA = CATEGORY_ORDER.indexOf(categoryA);
-        const indexB = CATEGORY_ORDER.indexOf(categoryB);
-        return (indexA === -1 ? CATEGORY_ORDER.length : indexA) - (indexB === -1 ? CATEGORY_ORDER.length : indexB);
-    });
-
-    return (
-        <section className="fade-in-up-d1">
-            <h2 className="text-2xl font-serif italic font-bold text-primary mb-5">{title}</h2>
-            <div className="space-y-5">
-                {orderedGroups.map(([category, categoryPublications]) => {
-                    return (
-                        <div key={category} className="space-y-2">
-                            <h3 className="text-base font-serif font-semibold text-primary">{category}</h3>
-                            <ul className="ml-4 space-y-3 border-l border-neutral-200 pl-4">
-                                {categoryPublications.map((pub, index) => (
-                                    <li
-                                        key={pub.id}
-                                        className="fade-in-up leading-relaxed"
-                                        style={{ animationDelay: `${Math.min(0.04 * index, 0.16)}s` }}
-                                    >
-                                        <h4 className="inline text-[0.95rem] font-semibold text-primary leading-snug">
-                                            {pub.doi || pub.url ? (
-                                                <a
-                                                    href={pub.doi ? `https://doi.org/${pub.doi}` : pub.url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="hover:text-accent transition-colors duration-200 underline decoration-neutral-300 underline-offset-4 hover:decoration-accent"
-                                                >
-                                                    {pub.title}
-                                                </a>
-                                            ) : (
-                                                pub.title
-                                            )}
-                                        </h4>
-                                        <p className="mt-1 text-sm text-neutral-600">
-                                            {compactAuthors(pub.authors).map((author, idx, visibleAuthors) => (
-                                                <span key={idx}>
-                                                    <span className={`${author.isHighlighted ? 'font-semibold text-accent' : ''} ${author.isCoAuthor ? `underline underline-offset-4 ${author.isHighlighted ? 'decoration-accent' : 'decoration-neutral-400'}` : ''}`}>
-                                                        {author.name}
-                                                    </span>
-                                                    {author.isCorresponding && (
-                                                        <sup className={`ml-0 ${author.isHighlighted ? 'text-accent' : 'text-neutral-600'}`}>†</sup>
-                                                    )}
-                                                    {idx < visibleAuthors.length - 1 && ', '}
-                                                </span>
-                                            ))}
-                                            {pub.authors.length > MAX_VISIBLE_AUTHORS && (
-                                                <span>, et al.</span>
-                                            )}
-                                        </p>
-                                        <p className="text-sm text-neutral-600">
-                                            {formatVenue(pub)}
-                                        </p>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    );
-                })}
-            </div>
-        </section>
-    );
+export default function SelectedPublications({ id, publications, title = 'Selected work' }: SelectedPublicationsProps) {
+  const [by, setBy] = useState<Grouping>('topic');
+  return (
+    <section id={id} className="publications">
+      <div className="work-head">
+        <h2 className="section-heading">{title}</h2>
+        <div className="grouping" role="group" aria-label="Group publications">
+          {(['topic', 'year'] as const).map(mode => (
+            <button key={mode} type="button" aria-pressed={by === mode} onClick={() => setBy(mode)}>
+              By {mode}
+            </button>
+          ))}
+        </div>
+      </div>
+      {groupPublications(publications, by).map(([name, papers]) => (
+        <div key={name} className="work-group">
+          <h3>{name}</h3>
+          <ul>
+            {papers.map(pub => {
+              const href = pub.doi ? `https://doi.org/${pub.doi}` : pub.url;
+              return (
+                <li key={pub.id} className="paper">
+                  <h4>
+                    {href ? (
+                      <a href={href} target="_blank" rel="noopener noreferrer">
+                        {pub.title}<ArrowUpRight size={16} aria-hidden="true" />
+                      </a>
+                    ) : pub.title}
+                  </h4>
+                  <Authors pub={pub} />
+                  <p className="venue">{formatVenue(pub)}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
 }

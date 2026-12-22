@@ -1,13 +1,7 @@
 export default function Footer() {
   return (
-    <footer className="border-t border-neutral-200/50 bg-neutral-50/50">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="flex flex-col sm:flex-row justify-center items-center gap-2">
-          <p className="text-xs text-neutral-500">
-            @2026 Cheng Yang
-          </p>
-        </div>
-      </div>
+    <footer className="site-width site-footer">
+      <span>© {new Date().getFullYear()} Cheng Yang</span>
     </footer>
   );
 }

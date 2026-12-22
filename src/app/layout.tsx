@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./homepage.css";
 import Navigation from "@/components/layout/Navigation";
 import Footer from "@/components/layout/Footer";
 import { getConfig } from "@/lib/config";
@@ -37,7 +38,7 @@ export default function RootLayout({
   const config = getConfig();
 
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en">
       <head>
         <link rel="icon" href={config.site.favicon} type="image/png" />
         <link
@@ -56,12 +57,8 @@ export default function RootLayout({
         />
       </head>
       <body className="font-sans antialiased">
-        <Navigation
-          items={config.navigation}
-          siteTitle={config.site.brand || config.site.title}
-          enableOnePageMode={config.features.enable_one_page_mode}
-        />
-        <main className="min-h-screen pt-16 lg:pt-20">
+        <Navigation siteTitle={config.site.brand || config.site.title} />
+        <main id="top">
           {children}
         </main>
         <Footer />
