@@ -28,6 +28,12 @@ function getCategory(publication: Publication) {
     return publication.tags[0] || 'Other';
 }
 
+function formatVenue(pub: Publication) {
+    const venue = pub.venue || pub.journal || pub.conference;
+    if (venue?.endsWith(` ${pub.year}`)) return venue;
+    return [venue, pub.year].filter(Boolean).join(' · ');
+}
+
 export default function SelectedPublications({ publications, title = 'Selected Publications' }: SelectedPublicationsProps) {
     const groupedPublications = publications.reduce<Record<string, Publication[]>>((groups, publication) => {
         const category = getCategory(publication);
@@ -88,7 +94,7 @@ export default function SelectedPublications({ publications, title = 'Selected P
                                             )}
                                         </p>
                                         <p className="text-sm text-neutral-600">
-                                            {[pub.venue || pub.journal || pub.conference, pub.year].filter(Boolean).join(' · ')}
+                                            {formatVenue(pub)}
                                         </p>
                                     </li>
                                 ))}
